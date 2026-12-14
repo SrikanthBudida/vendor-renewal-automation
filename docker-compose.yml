@@ -1,0 +1,30 @@
+# Full local stack: dashboard + hourly scheduler + MailHog (fake SMTP inbox).
+x-env: &env
+  RENEWALS_DB: /app/data/renewals.db
+  RENEWALS_DRY_RUN: "false"
+  SMTP_HOST: mailhog
+  SMTP_PORT: "1025"
+  MAIL_FROM: it-renewals@example.com
+
+services:
+  web:
+    build: .
+    ports: ["8000:8000"]
+    environment: *env
+    volumes: ["renewals-data:/app/data"]
+    depends_on: [mailhog]
+
+  scheduler:
+    build: .
+    command: ["python", "-m", "renewals.cli", "schedule", "--every", "3600"]
+    environment: *env
+    volumes: ["renewals-data:/app/data"]
+    depends_on: [web, mailhog]
+    restart: unless-stopped
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports: ["8025:8025"]   # web UI to read the reminder emails
+
+volumes:
+  renewals-data:

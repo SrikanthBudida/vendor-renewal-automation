@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vendor Renewal Automation</title>
+  <link rel="stylesheet" href="/static/ops-ui.css" />
+  <script src="/static/ops-ui.js"></script>
+  <script src="/static/chart.umd.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>📅 Vendor Renewals <span class="tag" id="mode">…</span></h1>
+  <nav>
+    <button class="btn primary" onclick="runNow()">▶ Run reminders now</button>
+    <a class="btn" href="/docs" target="_blank">API</a>
+    <button class="btn" onclick="ops.toggleTheme()" aria-label="Toggle theme">☀︎/☾ Theme</button>
+  </nav>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <div class="grid two">
+    <div class="card"><h2>Renewal calendar <span class="muted" id="milestones" style="text-transform:none;letter-spacing:0"></span></h2><div class="scroll" id="vendors" style="max-height:470px"></div></div>
+    <div class="grid">
+      <div class="card"><h2>Contract value renewing by month</h2><div class="chart"><canvas id="months"></canvas></div></div>
+      <div class="card"><h2>Reminder log</h2><div class="scroll" id="log" style="max-height:200px"></div></div>
+    </div>
+  </div>
+</main>
+<footer>Demo data only · Self-hosted · Reminder emails at 60 / 30 / 15 / 7 days</footer>
+
+<script>
+let chart;
+const money = (v) => "$" + Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 });
+
+async function load() {
+  const [h, d, vs, log] = await Promise.all([ops.api("/api/health"), ops.api("/api/dashboard"), ops.api("/api/vendors"), ops.api("/api/reminders?limit=40")]);
+  document.getElementById("mode").textContent = h.dry_run ? "DRY-RUN" : "LIVE SMTP";
+  document.getElementById("milestones").textContent = "milestones: " + h.milestones.join(" / ") + " days";
+
+  document.getElementById("kpis").innerHTML = [
+    ["Active contracts", d.vendors_active, money(d.annual_spend) + " / year", ""],
+    ["Overdue", d.overdue, "past renewal date", d.overdue ? "alert" : "good"],
+    ["Due ≤ 15 days", d.due_15, "needs a decision now", d.due_15 ? "warn" : "good"],
+    ["Due ≤ 60 days", d.due_60, "in reminder window", ""],
+    ["Renewing in 90 days", money(d.value_next_90), "contract value", ""],
+    ["Reminders sent", d.reminders_sent_30d, "last 30 days", "good"],
+  ].map(([l, v, s, c]) => `<div class="kpi ${c}"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${s}</div></div>`).join("");
+
+  const ms = h.milestones.map(String);
+  ops.table(document.getElementById("vendors"), [
+    { label: "Vendor", render: (r) => `<b>${ops.esc(r.name)}</b><div class="muted">${ops.esc(r.service)} · ${ops.esc(r.category)}</div>` },
+    { label: "Renews", render: (r) => `${ops.fmtDate(r.renewal_date)}<div class="muted">${r.status === "cancelled" ? "—" : r.days_left < 0 ? -r.days_left + " days overdue" : r.days_left + " days"}</div>` },
+    { label: "Value", render: (r) => `${money(r.contract_value)}${r.auto_renew ? '<div class="muted">auto-renew</div>' : ""}` },
+    { label: "Owner", render: (r) => `${ops.esc(r.owner_name)}<div class="muted mono">${ops.esc(r.owner_email)}</div>` },
+    { label: "Reminders", render: (r) => [...ms, "overdue"].map((m) => `<span class="mono" title="${m}" style="opacity:${r.reminders_sent.includes(m) ? 1 : 0.25}">${r.reminders_sent.includes(m) ? "●" : "○"}</span>`).join(" ") },
+    { label: "State", render: (r) => ops.pill(r.state) },
+    { label: "", render: (r) => r.status === "active" ? `<button class="btn" onclick="renew(${r.id})">Mark renewed</button>` : "" },
+  ], vs);
+
+  ops.table(document.getElementById("log"), [
+    { label: "Sent", render: (r) => `<span class="mono">${ops.esc(r.sent_at.replace("T", " ").slice(0, 16))}</span>` },
+    { label: "Vendor", key: "name" },
+    { label: "Milestone", render: (r) => ops.pill(r.milestone === "overdue" ? "overdue" : r.milestone + "-day") },
+    { label: "Via", render: (r) => `<span class="mono">${ops.esc(r.delivery)}</span>` },
+  ], log, "No reminders sent yet — click “Run reminders now”");
+
+  const c = ops.chartColors();
+  Chart.defaults.color = c.fg; Chart.defaults.borderColor = c.grid;
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById("months"), { type: "bar",
+    data: { labels: d.renewals_by_month.map((r) => r.month), datasets: [{ data: d.renewals_by_month.map((r) => r.value), backgroundColor: c.accent, borderRadius: 4 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (x) => money(x.raw) } } }, scales: { y: { ticks: { callback: (v) => money(v) } } } } });
+}
+
+async function runNow() {
+  try {
+    const r = await ops.api("/api/reminders/run", { method: "POST" });
+    ops.toast(r.sent.length ? `Sent ${r.sent.length} reminder(s)${r.dry_run ? " (dry-run)" : ""}` : "Nothing due right now");
+    load();
+  } catch (e) { ops.toast("Error: " + e.message); }
+}
+async function renew(id) {
+  try { const r = await ops.api(`/api/vendors/${id}/renew`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); ops.toast("Next renewal: " + r.renewal_date); load(); }
+  catch (e) { ops.toast("Error: " + e.message); }
+}
+window.onThemeChange = load;
+load().catch((e) => ops.toast("Failed to load: " + e.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+Subject: [Final reminder] Acme Endpoint Security =?utf-8?b?4oCT?= EDR
+ subscription renews in 5 days (2026-12-19)
+From: it-renewals@example.com
+To: owner.a@example.com
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============6797478332223314418=="
+
+--===============6797478332223314418==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Demo Owner A,
+
+The contract below renews in 5 days.
+
+Vendor:        Acme Endpoint Security
+Service:       EDR subscription
+Renewal date:  2026-12-19
+Value:         USD 18,500.00
+Auto-renew:    No =E2=80=94 action is required to renew
+
+Please confirm whether to renew, renegotiate or cancel, and update the tracke=
+r.
+
+=E2=80=94 IT Vendor Renewal Automation
+
+--===============6797478332223314418==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<div style=3D"font-family:Segoe UI,Arial,sans-serif;max-width:560px">
+<div style=3D"border-left:4px solid #dc2626;padding:8px 14px;background:#f6f7=
+f9"><b style=3D"color:#dc2626">Final reminder</b> =E2=80=94 renews in 5 days<=
+/div>
+<p>Hi Demo Owner A,</p><p>The contract below renews in 5 days.</p>
+<table style=3D"font-size:14px"><tr><td style=3D'padding:4px 12px 4px 0;color=
+:#667'>Vendor</td><td style=3D'padding:4px 0'><b>Acme Endpoint Security</b></=
+td></tr><tr><td style=3D'padding:4px 12px 4px 0;color:#667'>Service</td><td s=
+tyle=3D'padding:4px 0'><b>EDR subscription</b></td></tr><tr><td style=3D'padd=
+ing:4px 12px 4px 0;color:#667'>Renewal date</td><td style=3D'padding:4px 0'><=
+b>2026-12-19</b></td></tr><tr><td style=3D'padding:4px 12px 4px 0;color:#667'=
+>Value</td><td style=3D'padding:4px 0'><b>USD 18,500.00</b></td></tr><tr><td =
+style=3D'padding:4px 12px 4px 0;color:#667'>Auto-renew</td><td style=3D'paddi=
+ng:4px 0'><b>No =E2=80=94 action is required to renew</b></td></tr></table>
+<p>Please confirm whether to <b>renew, renegotiate or cancel</b>, and update =
+the tracker.</p>
+<p style=3D"color:#889;font-size:12px">=E2=80=94 IT Vendor Renewal Automation=
+</p></div>
+
+--===============6797478332223314418==--
